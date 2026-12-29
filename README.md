@@ -3,22 +3,18 @@ Modernized, high-performance administration plugin for Counter-Strike 2 powered 
 
 ---
 
-## What's New in v1.2.0
-* **High-Performance Database Engine:** Added composite indexes (`idx_bans_lookup`, `idx_mute_lookup`, `idx_admin_steamid`) in MariaDB/MySQL, replacing slow Full Table Scans with instant sub-millisecond lookups on player connect.
-* **Y2038-Proof 64-bit Timestamps:** Upgraded all database and internal epoch timestamps to `long` (64-bit `BIGINT`).
-* **Automated Punishment Expiration (Solution "A"):** Expired temporary bans and mutes are automatically archived in-place upon inspection, preventing ghost records from blocking new punishments on offline players.
-* **Multi-Admin Safe Menu Engine:** Menus are instantiated dynamically per-player, preventing staff members from clearing or overwriting each other's menu views.
-* **Dedicated In-Game Unmute Menu:** Added an interactive menu to view and selectively lift active voice mutes and chat gags.
-* **Reconnection Ban Enforcement:** Added an asynchronous 5-attempt retry loop on connection to guarantee banned players are cleanly disconnected even on slow map loads.
-* **Universal Target Resolution:** Commands accept `#userid`, exact name, partial name, legacy SteamID (`STEAM_0`/`STEAM_1`), and 64-bit SteamID64.
-* **In-Chat Color Say (`csay`):** Replaced HUD center printing with rich, highlighted in-chat messages supporting 14 native CS2 colors (e.g. `!csay red <msg>`, `!csay green <msg>`).
-* **Full In-Chat Admin Suite:** Added anonymous broadcast (`ssay`), named broadcast (`asay`), and dual-channel private messaging (`psay`).
-* **Zero Hardcoded Strings:** 100% localization parity (79 keys) across 17 supported languages.
+## What's New in v1.2.1
+* **Automatic index migration:** Installations upgraded from v1.1.x get the lookup indexes created automatically on the first start (`CREATE TABLE IF NOT EXISTS` never altered existing tables before).
+* **More reliable ban enforcement:** The reconnect kick and the admin/mute data loading now retry for up to about 10 seconds, and log an error if the player entity never became ready.
+* **Stricter SteamID parsing:** Out-of-range `STEAM_x:y:z` and SteamID64 values are rejected.
+* **Case-insensitive admin flags:** `css_addadmin` normalizes the flags to lowercase.
+* **Safer logging:** Exception text can no longer be interpreted as a log message template.
+* **Updated dependencies:** MySqlConnector 2.6.1, CounterStrikeSharp API 1.0.381.
 
 ---
 
 ## Installation
-1. Install [Metamod:Source](https://www.sourcemm.net/downloads.php/?branch=master) and [CounterStrikeSharp](https://github.com/roflmuffin/CounterStrikeSharp) (v1.0.364 or higher).
+1. Install [Metamod:Source](https://www.sourcemm.net/downloads.php/?branch=master) and [CounterStrikeSharp](https://github.com/roflmuffin/CounterStrikeSharp) (v1.0.364 or higher, tested with v1.0.381).
 2. Download the latest MiniAdmin [Release](https://github.com/lovasatt/cs2-MiniAdmin/releases/).
 3. Extract the archive into your server's `game/csgo/addons/counterstrikesharp/plugins/` directory.
 4. Configure your database credentials in `database.json`.
@@ -36,7 +32,7 @@ Modernized, high-performance administration plugin for Counter-Strike 2 powered 
 | :--- | :--- | :---: |
 | `css_admin`, `!admin` | Opens the administrative menu | Any Admin |
 | `css_ban <target> <duration> [reason]` | Bans a player (online or offline) | `d` (Ban) |
-| `css_unban <steamid or name> [reason]` | Unbans a player | `e` (Unban) |
+| `css_unban <steamid> [reason]` | Unbans a player | `e` (Unban) |
 | `css_mute <target> <duration> [reason]` | Mutes player's microphone | `b` (Generic) |
 | `css_unmute <target> [reason]` | Unmutes player's microphone | `e` (Unban) |
 | `css_gag <target> <duration> [reason]` | Blocks player's text chat | `b` (Generic) |

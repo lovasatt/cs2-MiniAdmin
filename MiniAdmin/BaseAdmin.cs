@@ -27,7 +27,7 @@ public class BaseAdmin : BasePlugin
 {
     public override string ModuleAuthor => "thesamefabius & lovasatt";
     public override string ModuleName => "Mini Admin";
-    public override string ModuleVersion => "v1.2.0";
+    public override string ModuleVersion => "v1.2.1";
 
     private static string _dbConnectionString = string.Empty;
 
@@ -330,7 +330,7 @@ public class BaseAdmin : BasePlugin
             var userAdmin = await Database.GetAdminFromDb(targetSteamId2);
             var userMuted = await Database.GetActiveMuteAsync(targetSteamId2);
 
-            for (var attempt = 0; attempt < 3; attempt++)
+            for (var attempt = 0; attempt < 10; attempt++)
             {
                 var completion = new TaskCompletionSource<bool>();
 
@@ -351,6 +351,7 @@ public class BaseAdmin : BasePlugin
 
                 await Task.Delay(1000);
             }
+        PrintLogError("Admin/mute data for slot {slot} could not be applied.", playerSlot);
         }
         catch (Exception e)
         {
@@ -547,7 +548,7 @@ public class BaseAdmin : BasePlugin
 
             if (banUser != null)
             {
-                for (var attempt = 0; attempt < 5; attempt++)
+                for (var attempt = 0; attempt < 20; attempt++)
                 {
                     var completion = new TaskCompletionSource<bool>();
 
@@ -570,6 +571,7 @@ public class BaseAdmin : BasePlugin
 
                     await Task.Delay(500);
                 }
+                PrintLogError("Banned player {steamid} could not be kicked: player entity not ready.", steamId.SteamId64);
             }
         }
         catch (Exception e)
@@ -827,7 +829,9 @@ public class BaseAdmin : BasePlugin
             return;
         }
 
+        #pragma warning disable CS0618
         var conVar = ConVar.Find(cvar);
+        #pragma warning restore CS0618
         if (conVar == null)
         {
             ReplyToCommand(controller, Localizer["cvar.not_found", cvar]);
@@ -1388,7 +1392,7 @@ public class BaseAdmin : BasePlugin
             start_time = DateTime.UtcNow.GetUnixEpoch(),
             end_time = time == 0 ? 0 : DateTime.UtcNow.AddSeconds(time).GetUnixEpoch(),
             immunity = int.TryParse(args[2], out var i) ? i : 10,
-            flags = new string(args[3].Where(char.IsLetter).ToArray())
+            flags = new string(args[3].Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray())
         };
 
         _ = Task.Run(async () =>
@@ -1780,12 +1784,14 @@ public class BaseAdmin : BasePlugin
 
     public void PrintLogInfo(string? message, params object?[] args)
     {
-        Logger.LogInformation(message ?? string.Empty, args);
+        if (args.Length == 0) Logger.LogInformation("{Message}", message ?? string.Empty);
+        else Logger.LogInformation(message ?? string.Empty, args);
     }
 
     public void PrintLogError(string? message, params object?[] args)
     {
-        Logger.LogError(message ?? string.Empty, args);
+        if (args.Length == 0) Logger.LogError("{Message}", message ?? string.Empty);
+        else Logger.LogError(message ?? string.Empty, args);
     }
 }
 

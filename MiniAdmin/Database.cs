@@ -25,6 +25,7 @@ public class Database
         await CreateTable();
         await CreateAdminsTable();
         await CreateMuteTable();
+        await EnsureIndexesAsync();
     }
 
     public async Task CreateTable()
@@ -119,6 +120,44 @@ public class Database
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
             await connection.ExecuteAsync(createMuteTable);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+    }
+
+    private static async Task EnsureIndexAsync(MySqlConnection connection, string table, string index,
+        string columns, bool unique = false)
+    {
+        var exists = await connection.ExecuteScalarAsync<long>(
+            "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = @Table AND index_name = @Index;",
+            new { Table = table, Index = index });
+        if (exists > 0) return;
+
+        await connection.ExecuteAsync($"ALTER TABLE `{table}` ADD {(unique ? "UNIQUE " : "")}INDEX `{index}` ({columns});");
+    }
+
+    private async Task EnsureIndexesAsync()
+    {
+        try
+        {
+            await using var connection = new MySqlConnection(_dbConnectionString);
+            await connection.OpenAsync();
+
+            await EnsureIndexAsync(connection, "miniadmin_bans", "idx_bans_lookup", "`steamid64`, `ban_active`");
+            await EnsureIndexAsync(connection, "miniadmin_bans", "idx_bans_steamid_active", "`steamid`, `ban_active`");
+            await EnsureIndexAsync(connection, "miniadmin_mute", "idx_mute_lookup", "`steamid64`, `mute_active`");
+            await EnsureIndexAsync(connection, "miniadmin_mute", "idx_mute_steamid_active", "`steamid`, `mute_active`");
+
+            try
+            {
+                await EnsureIndexAsync(connection, "miniadmin_admins", "idx_admin_steamid", "`steamid`", unique: true);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[MiniAdmin] Could not add unique key on miniadmin_admins: {e.Message}");
+            }
         }
         catch (Exception e)
         {

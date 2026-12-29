@@ -118,7 +118,7 @@ public static class Utils
         var parts = clean.Split(':');
         if (parts.Length == 3 && parts[0].StartsWith("STEAM_", StringComparison.OrdinalIgnoreCase))
         {
-            if (ulong.TryParse(parts[1], out var y) && ulong.TryParse(parts[2], out var z))
+            if (ulong.TryParse(parts[1], out var y) && y <= 1 && ulong.TryParse(parts[2], out var z) && z <= int.MaxValue)
             {
                 steamId64 = 76561197960265728UL + (z * 2) + y;
                 steamId2 = $"STEAM_1:{y}:{z}";
@@ -126,7 +126,7 @@ public static class Utils
             }
         }
 
-        if (ulong.TryParse(clean, out var s64) && s64 >= 76561197960265728UL)
+        if (ulong.TryParse(clean, out var s64) && s64 >= 76561197960265728UL && s64 <= long.MaxValue)
         {
             steamId64 = s64;
             var diff = s64 - 76561197960265728UL;
